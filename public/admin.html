@@ -100,6 +100,7 @@
         </div>
         <label for="caption">Caption</label>
         <textarea id="caption" maxlength="5000" placeholder="Say something humble…"></textarea>
+        <p class="note">Links: paste a full link (https://…) or write [words to show](https://link). Email addresses become clickable too.</p>
         <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap">
           <button class="btn" id="publish">Publish</button>
           <button class="btn ghost" id="cancel-edit" hidden>Cancel edit</button>
@@ -130,10 +131,11 @@
 
       <section class="panel tab" id="tab-profile" hidden>
         <h2>Profile</h2>
-        <label for="p-name">Name</label>
+        <label for="p-name">Name (shown on each post)</label>
         <input type="text" id="p-name" maxlength="60">
-        <label for="p-bio">Bio</label>
-        <textarea id="p-bio" maxlength="400" style="min-height:90px"></textarea>
+        <label for="p-hi">"Say hi!" message</label>
+        <textarea id="p-hi" maxlength="600" style="min-height:90px" placeholder="e.g. Text me at 801-555-0123 or email me at you@example.com"></textarea>
+        <p class="note">Shown when someone taps "Say hi!" at the top of the site. Links and email addresses become clickable.</p>
         <div style="margin-top:16px"><button class="btn" id="save-profile">Save</button></div>
         <div class="msg" id="profile-msg"></div>
       </section>
@@ -321,10 +323,10 @@
   // ---- profile ----
   async function loadProfile() {
     const s = await fetch("/api/settings").then((r) => r.json());
-    $("p-name").value = s.name || ""; $("p-bio").value = s.bio || "";
+    $("p-name").value = s.name || ""; $("p-hi").value = s.sayhi || "";
   }
   $("save-profile").onclick = async () => {
-    try { await api("/api/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: $("p-name").value, bio: $("p-bio").value }) }); msg("profile-msg", "Saved.", true); }
+    try { await api("/api/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: $("p-name").value, sayhi: $("p-hi").value }) }); msg("profile-msg", "Saved.", true); }
     catch (e) { msg("profile-msg", e.message); }
   };
 

@@ -209,9 +209,10 @@ async function putSettings(request, env) {
   return wrap(async () => {
     const body = await readJson(request);
     const stmts = [];
-    for (const key of ["name", "bio"]) {
+    const limits = { name: 60, sayhi: 600 };
+    for (const key of Object.keys(limits)) {
       if (typeof body[key] === "string") {
-        stmts.push(env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key, body[key].slice(0, key === "bio" ? 400 : 60)));
+        stmts.push(env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key, body[key].slice(0, limits[key])));
       }
     }
     if (stmts.length) await env.DB.batch(stmts);

@@ -19,26 +19,19 @@
     <div class="wrap">
       <a class="brand" href="/"><img src="/logo.svg" alt=""><span class="wordmark">Humble<em>bee</em></span></a>
       <span class="spacer"></span>
-      <span class="chip" id="year-chip">2026 in review</span>
+      <div class="hi">
+        <button class="chip hi-btn" id="hi-btn" aria-expanded="false" aria-controls="hi-pop">Say hi!</button>
+        <div class="hi-pop" id="hi-pop" hidden></div>
+      </div>
     </div>
   </header>
 
   <main class="wrap">
     <section class="manifesto">
       <p>I wanted to bring social media back to what it was always meant to be: <strong>an opportunity to brag about myself.</strong></p>
-      <div class="sig">No likes. No comments. No algorithm. Just the highlights, buzzing with modesty.</div>
+      <div class="sig">Welcome to Alexander Hill's 2026 in review</div>
     </section>
 
-    <section class="profile">
-      <div class="avatar"><img src="/logo.svg" alt=""></div>
-      <div>
-        <h1 id="name">Alexander Hill</h1>
-        <p class="bio" id="bio"></p>
-        <div class="stats"><span><b id="n-posts">0</b> brags</span><span><b id="n-photos">0</b> photos</span><span><b>0</b> likes needed</span></div>
-      </div>
-    </section>
-
-    <div class="section-title" id="section-title">The year, humbly presented</div>
     <section class="grid" id="grid" aria-label="Posts"></section>
     <section class="empty" id="empty" hidden>
       <img src="/logo.svg" alt="">
@@ -49,7 +42,7 @@
 
   <footer>
     <img src="/logo.svg" alt="">
-    Merry Christmas and thanks for stopping by the hive.
+    Thank you for making this year grand! Merry Christmas!
   </footer>
 
   <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Post">
@@ -76,6 +69,30 @@
   let current = null;
   let name = "Alexander Hill";
 
+  // Turns [text](https://link), bare https:// links and email addresses into safe clickable links.
+  function linkify(el, text) {
+    el.textContent = "";
+    const re = /\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)|((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)\]'"])|([\w.+-]+@[\w-]+\.[\w.-]*[a-z]{2,})/gi;
+    let last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) el.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const a = document.createElement("a");
+      let href, label;
+      if (m[1]) { label = m[1]; href = m[2]; }
+      else if (m[3]) { label = m[3]; href = /^www\./i.test(m[3]) ? "https://" + m[3] : m[3]; }
+      else { label = m[4]; href = "mailto:" + m[4]; }
+      a.href = href; a.textContent = label;
+      if (!href.startsWith("mailto:")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      el.appendChild(a);
+      last = re.lastIndex;
+    }
+    if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  const hiBtn = $("hi-btn"), hiPop = $("hi-pop");
+  hiBtn.onclick = (e) => { e.stopPropagation(); hiPop.hidden = !hiPop.hidden; hiBtn.setAttribute("aria-expanded", String(!hiPop.hidden)); };
+  document.addEventListener("click", (e) => { if (!hiPop.hidden && !hiPop.contains(e.target)) { hiPop.hidden = true; hiBtn.setAttribute("aria-expanded", "false"); } });
+
   const fmtDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
   // Count a view (your own browser is skipped once you've signed in to /admin).
@@ -88,11 +105,8 @@
   async function load() {
     const [s, p] = await Promise.all([fetch("/api/settings").then(r => r.json()), fetch("/api/posts").then(r => r.json())]);
     name = s.name || name;
-    $("name").textContent = name;
-    $("bio").textContent = s.bio || "";
+    linkify($("hi-pop"), s.sayhi || "Thanks for stopping by!");
     posts = p.posts || [];
-    $("n-posts").textContent = posts.length;
-    $("n-photos").textContent = posts.reduce((n, x) => n + x.photos.length, 0);
     render();
     if (location.hash.startsWith("#post-")) open(location.hash.slice(6), false);
   }
@@ -101,7 +115,6 @@
     const grid = $("grid");
     grid.innerHTML = "";
     $("empty").hidden = posts.length > 0;
-    $("section-title").hidden = posts.length === 0;
     posts.forEach((post) => {
       const b = document.createElement("button");
       b.className = "tile";
@@ -144,7 +157,7 @@
     });
     $("v-name").textContent = name;
     $("v-loc").textContent = post.location || "";
-    $("v-caption").textContent = post.caption || "";
+    linkify($("v-caption"), post.caption || "");
     $("v-date").textContent = fmtDate(post.post_date);
     $("viewer").classList.add("open");
     document.body.style.overflow = "hidden";
