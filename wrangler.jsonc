@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "humblebee",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/photo/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "humblebee-db",
+      "database_id": "abf01b30-f0d4-41bd-9696-4855a60b9dae"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "PHOTOS",
+      "id": "d2cc86c7cb4b4b0da1d0361277a31990"
+    }
+  ],
+  "observability": { "enabled": true }
+  // Secret (set in the Cloudflare dashboard, never in this file):
+  //   ADMIN_PASSWORD  – the password for /admin
+}

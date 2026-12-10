@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Humblebee · The Hive (admin)</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .panel { background: #fff; border: 1px solid var(--cream-2); border-radius: 18px; padding: 22px; margin: 20px 0; }
+    .panel h2 { font-family: var(--serif); color: var(--green); margin: 0 0 14px; font-weight: 600; }
+    label { display: block; font-weight: 600; font-size: .88rem; margin: 14px 0 6px; color: var(--green); }
+    input[type=text], input[type=password], input[type=date], textarea { width: 100%; padding: 11px 12px; border: 1px solid #D9CFB4; border-radius: 10px; font: inherit; background: var(--cream); color: var(--ink); }
+    textarea { min-height: 130px; resize: vertical; line-height: 1.5; }
+    input:focus, textarea:focus { outline: 2px solid var(--green-2); border-color: transparent; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn { border: 0; background: var(--green); color: var(--cream); padding: 12px 20px; border-radius: 999px; font-weight: 700; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.ghost { background: var(--cream-2); color: var(--green); }
+    .btn.danger { background: #8A3B2E; }
+    .tabs { display: flex; gap: 6px; margin-top: 20px; flex-wrap: wrap; }
+    .tabs button { border: 0; background: var(--cream-2); color: var(--green); padding: 9px 16px; border-radius: 999px; font-weight: 600; }
+    .tabs button.on { background: var(--green); color: var(--cream); }
+    .drop { border: 2px dashed var(--sage); border-radius: 14px; padding: 26px; text-align: center; color: var(--muted); background: var(--cream); cursor: pointer; }
+    .drop.over { background: var(--cream-2); }
+    .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-top: 12px; }
+    .thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--cream-2); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb .tools { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 4px; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+    .thumb .tools button { border: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--cream); color: var(--green); font-weight: 700; padding: 0; }
+    .thumb .n { position: absolute; top: 5px; left: 5px; background: var(--green); color: var(--cream); font-size: .7rem; font-weight: 700; border-radius: 999px; padding: 2px 7px; }
+    .msg { margin-top: 12px; font-weight: 600; }
+    .msg.err { color: #8A3B2E; } .msg.ok { color: var(--green-2); }
+    .plist { display: flex; flex-direction: column; gap: 10px; }
+    .pitem { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--cream-2); border-radius: 12px; }
+    .pitem img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
+    .pitem .txt { flex: 1; min-width: 0; }
+    .pitem .txt b { color: var(--green); font-size: .85rem; }
+    .pitem .txt p { margin: 3px 0 0; color: var(--muted); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pitem .act { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .pitem .act button { padding: 8px 12px; font-size: .85rem; }
+    .big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .big div { background: var(--cream); border-radius: 14px; padding: 16px; }
+    .big b { display: block; font-family: var(--serif); font-size: 2.2rem; color: var(--green); line-height: 1.1; }
+    .big span { color: var(--muted); font-size: .85rem; }
+    .bars { display: flex; align-items: flex-end; gap: 3px; height: 140px; margin-top: 18px; padding-bottom: 4px; border-bottom: 1px solid var(--cream-2); }
+    .bars div { flex: 1; background: var(--green-2); border-radius: 4px 4px 0 0; min-height: 2px; position: relative; }
+    .bars div:hover::after { content: attr(data-t); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: .72rem; padding: 3px 6px; border-radius: 6px; white-space: nowrap; margin-bottom: 4px; }
+    .barlabels { display: flex; justify-content: space-between; color: var(--muted); font-size: .75rem; margin-top: 4px; }
+    .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+    .lists h3 { font-size: .9rem; color: var(--green); margin: 0 0 6px; }
+    .lists ul { list-style: none; padding: 0; margin: 0; font-size: .9rem; }
+    .lists li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--cream-2); }
+    .note { color: var(--muted); font-size: .85rem; }
+    @media (max-width: 600px) { .row, .lists { grid-template-columns: 1fr; } .big b { font-size: 1.7rem; } .pitem { flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/logo.svg" alt=""><span class="wordmark">Humble<em>bee</em></span></a>
+      <span class="spacer"></span>
+      <span class="chip">The Hive</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel" id="login" hidden>
+      <h2>Sign in to the hive</h2>
+      <form id="login-form">
+        <label for="pw">Password</label>
+        <input type="password" id="pw" autocomplete="current-password" required>
+        <div style="margin-top:16px"><button class="btn" type="submit">Sign in</button></div>
+        <div class="msg err" id="login-msg"></div>
+      </form>
+    </section>
+
+    <div id="app" hidden>
+      <nav class="tabs">
+        <button data-tab="compose" class="on">New post</button>
+        <button data-tab="posts">My posts</button>
+        <button data-tab="views">Views</button>
+        <button data-tab="profile">Profile</button>
+        <span style="flex:1"></span>
+        <button id="logout">Sign out</button>
+      </nav>
+
+      <section class="panel tab" id="tab-compose">
+        <h2 id="compose-title">New brag</h2>
+        <div class="drop" id="drop">
+          <b>Tap to choose photos</b> or drag them here<br><span class="note">Up to 10 per post · <span id="count">0</span>/10 added</span>
+          <input type="file" id="file" accept="image/*" multiple hidden>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="row">
+          <div><label for="date">Date</label><input type="date" id="date"></div>
+          <div><label for="loc">Location (optional)</label><input type="text" id="loc" maxlength="120" placeholder="e.g. Piura, Peru"></div>
+        </div>
+        <label for="caption">Caption</label>
+        <textarea id="caption" maxlength="5000" placeholder="Say something humble…"></textarea>
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap">
+          <button class="btn" id="publish">Publish</button>
+          <button class="btn ghost" id="cancel-edit" hidden>Cancel edit</button>
+        </div>
+        <div class="msg" id="compose-msg"></div>
+      </section>
+
+      <section class="panel tab" id="tab-posts" hidden>
+        <h2>My posts</h2>
+        <div class="plist" id="plist"></div>
+      </section>
+
+      <section class="panel tab" id="tab-views" hidden>
+        <h2>Who's been buzzing by</h2>
+        <div class="big">
+          <div><b id="s-visitors">–</b><span>people (unique visitors)</span></div>
+          <div><b id="s-views">–</b><span>total page views</span></div>
+          <div><b id="s-today">–</b><span>people today</span></div>
+        </div>
+        <div class="bars" id="bars"></div>
+        <div class="barlabels"><span id="bar-start"></span><span>Visitors per day, last 30 days</span><span>Today</span></div>
+        <div class="lists">
+          <div><h3>Countries</h3><ul id="countries"></ul></div>
+          <div><h3>Came from</h3><ul id="referrers"></ul><p class="note">QR code scans usually show no source.</p></div>
+        </div>
+        <p class="note">Your own visits from this browser aren't counted after you sign in here. Visitors are counted with an anonymous code, not stored IP addresses.</p>
+      </section>
+
+      <section class="panel tab" id="tab-profile" hidden>
+        <h2>Profile</h2>
+        <label for="p-name">Name</label>
+        <input type="text" id="p-name" maxlength="60">
+        <label for="p-bio">Bio</label>
+        <textarea id="p-bio" maxlength="400" style="min-height:90px"></textarea>
+        <div style="margin-top:16px"><button class="btn" id="save-profile">Save</button></div>
+        <div class="msg" id="profile-msg"></div>
+      </section>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let token = localStorage.getItem("hb_token") || "";
+  let photos = [];      // { key?, blob?, url, type }
+  let editingId = null;
+  let posts = [];
+
+  const api = async (path, opts = {}) => {
+    const r = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), authorization: "Bearer " + token } });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { signOut(); throw new Error("Please sign in again."); }
+    if (!r.ok) throw new Error(data.error || "Request failed");
+    return data;
+  };
+  const msg = (id, text, ok) => { const el = $(id); el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); };
+  const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const fmtDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+  // ---- auth ----
+  function signOut() { token = ""; localStorage.removeItem("hb_token"); $("app").hidden = true; $("login").hidden = false; }
+  $("logout").onclick = signOut;
+  $("login-form").onsubmit = async (e) => {
+    e.preventDefault();
+    $("login-msg").textContent = "";
+    const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) return msg("login-msg", data.error || "Couldn't sign in");
+    token = data.token; localStorage.setItem("hb_token", token); $("pw").value = ""; start();
+  };
+
+  async function start() {
+    try { await api("/api/check"); } catch (e) { $("login").hidden = false; $("app").hidden = true; return; }
+    $("login").hidden = true; $("app").hidden = false;
+    $("date").value = today();
+    loadPosts();
+  }
+
+  // ---- tabs ----
+  document.querySelectorAll(".tabs [data-tab]").forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+  function showTab(name) {
+    document.querySelectorAll(".tabs [data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+    document.querySelectorAll(".tab").forEach((t) => t.hidden = t.id !== "tab-" + name);
+    if (name === "posts") loadPosts();
+    if (name === "views") loadStats();
+    if (name === "profile") loadProfile();
+  }
+
+  // ---- photos ----
+  const drop = $("drop"), file = $("file");
+  drop.onclick = () => file.click();
+  file.onchange = () => { addFiles(file.files); file.value = ""; };
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); };
+
+  async function shrink(f) {
+    if (f.type === "image/gif") return { blob: f, type: "image/gif" };
+    const bmp = await createImageBitmap(f, { imageOrientation: "from-image" });
+    const max = 2000, scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+    return { blob, type: "image/jpeg" };
+  }
+
+  async function addFiles(list) {
+    const files = [...list].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    const room = 10 - photos.length;
+    if (files.length > room) msg("compose-msg", `Only 10 photos per post — added the first ${Math.max(room, 0)}.`);
+    for (const f of files.slice(0, room)) {
+      try {
+        const { blob, type } = await shrink(f);
+        photos.push({ blob, type, url: URL.createObjectURL(blob) });
+      } catch (e) {
+        msg("compose-msg", `Couldn't read "${f.name}". If it's an iPhone HEIC photo, try uploading from your phone or saving it as JPEG.`);
+      }
+    }
+    drawThumbs();
+  }
+
+  function drawThumbs() {
+    const t = $("thumbs"); t.innerHTML = "";
+    $("count").textContent = photos.length;
+    photos.forEach((p, i) => {
+      const d = document.createElement("div"); d.className = "thumb";
+      d.innerHTML = `<img alt=""><span class="n">${i + 1}</span><div class="tools"><button title="Move left">‹</button><button title="Remove">✕</button><button title="Move right">›</button></div>`;
+      d.querySelector("img").src = p.url;
+      const [l, x, r] = d.querySelectorAll("button");
+      l.onclick = () => { if (i > 0) { [photos[i - 1], photos[i]] = [photos[i], photos[i - 1]]; drawThumbs(); } };
+      r.onclick = () => { if (i < photos.length - 1) { [photos[i + 1], photos[i]] = [photos[i], photos[i + 1]]; drawThumbs(); } };
+      x.onclick = () => { photos.splice(i, 1); drawThumbs(); };
+      t.appendChild(d);
+    });
+  }
+
+  function resetCompose() {
+    photos = []; editingId = null; drawThumbs();
+    $("caption").value = ""; $("loc").value = ""; $("date").value = today();
+    $("compose-title").textContent = "New brag"; $("publish").textContent = "Publish"; $("cancel-edit").hidden = true;
+  }
+  $("cancel-edit").onclick = () => { resetCompose(); $("compose-msg").textContent = ""; };
+
+  $("publish").onclick = async () => {
+    if (!photos.length) return msg("compose-msg", "Add at least one photo.");
+    const btn = $("publish"); btn.disabled = true;
+    try {
+      const keys = [];
+      for (let i = 0; i < photos.length; i++) {
+        const p = photos[i];
+        if (p.key) { keys.push(p.key); continue; }
+        msg("compose-msg", `Uploading photo ${i + 1} of ${photos.length}…`, true);
+        const { key } = await api("/api/photos", { method: "PUT", headers: { "content-type": p.type }, body: p.blob });
+        p.key = key; keys.push(key);
+      }
+      const body = JSON.stringify({ photos: keys, caption: $("caption").value, location: $("loc").value, post_date: $("date").value });
+      if (editingId) await api("/api/posts/" + editingId, { method: "PUT", headers: { "content-type": "application/json" }, body });
+      else await api("/api/posts", { method: "POST", headers: { "content-type": "application/json" }, body });
+      const wasEdit = !!editingId;
+      resetCompose();
+      msg("compose-msg", wasEdit ? "Saved. Humbly." : "Posted! The world has been informed.", true);
+    } catch (e) { msg("compose-msg", e.message); }
+    btn.disabled = false;
+  };
+
+  // ---- posts list ----
+  async function loadPosts() {
+    const r = await fetch("/api/posts").then((x) => x.json());
+    posts = r.posts || [];
+    const list = $("plist"); list.innerHTML = "";
+    if (!posts.length) { list.innerHTML = '<p class="note">No posts yet.</p>'; return; }
+    posts.forEach((p) => {
+      const d = document.createElement("div"); d.className = "pitem";
+      d.innerHTML = `<img alt=""><div class="txt"><b></b><p></p></div><div class="act"><button class="btn ghost">Edit</button><button class="btn danger">Delete</button></div>`;
+      d.querySelector("img").src = "/photo/" + p.photos[0];
+      d.querySelector("b").textContent = fmtDate(p.post_date) + " · " + p.photos.length + " photo" + (p.photos.length > 1 ? "s" : "");
+      d.querySelector("p").textContent = p.caption || "(no caption)";
+      const [edit, del] = d.querySelectorAll("button");
+      edit.onclick = () => startEdit(p);
+      del.onclick = async () => {
+        if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "Tap again to delete"; setTimeout(() => { del.dataset.armed = ""; del.textContent = "Delete"; }, 4000); return; }
+        del.disabled = true;
+        try { await api("/api/posts/" + p.id, { method: "DELETE" }); loadPosts(); } catch (e) { alert(e.message); }
+      };
+      list.appendChild(d);
+    });
+  }
+
+  function startEdit(p) {
+    editingId = p.id;
+    photos = p.photos.map((k) => ({ key: k, url: "/photo/" + k }));
+    $("caption").value = p.caption; $("loc").value = p.location; $("date").value = p.post_date;
+    $("compose-title").textContent = "Edit post"; $("publish").textContent = "Save changes"; $("cancel-edit").hidden = false;
+    $("compose-msg").textContent = "";
+    drawThumbs(); showTab("compose"); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ---- stats ----
+  async function loadStats() {
+    const s = await api("/api/stats");
+    $("s-visitors").textContent = s.total.visitors.toLocaleString();
+    $("s-views").textContent = s.total.views.toLocaleString();
+    $("s-today").textContent = (s.today.visitors || 0).toLocaleString();
+    const map = Object.fromEntries(s.byDay.map((d) => [d.day, d]));
+    const days = [];
+    const start = new Date(s.since + "T12:00:00Z");
+    for (let i = 0; i < 30; i++) { const d = new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10); days.push({ day: d, ...(map[d] || { views: 0, visitors: 0 }) }); }
+    const max = Math.max(1, ...days.map((d) => d.visitors));
+    $("bars").innerHTML = "";
+    days.forEach((d) => { const b = document.createElement("div"); b.style.height = (d.visitors / max * 100) + "%"; b.dataset.t = `${fmtDate(d.day)}: ${d.visitors} people, ${d.views} views`; $("bars").appendChild(b); });
+    $("bar-start").textContent = fmtDate(s.since);
+    const names = new Intl.DisplayNames(["en"], { type: "region" });
+    const fill = (id, rows, label, val) => { const ul = $(id); ul.innerHTML = ""; if (!rows.length) { ul.innerHTML = '<li><span class="note">Nothing yet</span></li>'; return; } rows.forEach((r) => { const li = document.createElement("li"); const a = document.createElement("span"); a.textContent = label(r); const b = document.createElement("b"); b.textContent = val(r); li.append(a, b); ul.appendChild(li); }); };
+    fill("countries", s.countries, (r) => { try { return names.of(r.country); } catch { return r.country; } }, (r) => r.visitors);
+    fill("referrers", s.referrers, (r) => r.referrer, (r) => r.views);
+  }
+
+  // ---- profile ----
+  async function loadProfile() {
+    const s = await fetch("/api/settings").then((r) => r.json());
+    $("p-name").value = s.name || ""; $("p-bio").value = s.bio || "";
+  }
+  $("save-profile").onclick = async () => {
+    try { await api("/api/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: $("p-name").value, bio: $("p-bio").value }) }); msg("profile-msg", "Saved.", true); }
+    catch (e) { msg("profile-msg", e.message); }
+  };
+
+  if (token) start(); else $("login").hidden = false;
+})();
+</script>
+</body>
+</html>

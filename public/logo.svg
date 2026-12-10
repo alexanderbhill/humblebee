@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Humblebee logo">
+  <defs>
+    <clipPath id="body"><ellipse cx="32" cy="39" rx="10" ry="13"/></clipPath>
+  </defs>
+  <polygon points="32,2.5 58,17.5 58,46.5 32,61.5 6,46.5 6,17.5" fill="#1F4D3A"/>
+  <polygon points="32,6.5 54.5,19.5 54.5,44.5 32,57.5 9.5,44.5 9.5,19.5" fill="none" stroke="#F7F2E4" stroke-opacity=".25" stroke-width="1"/>
+  <g fill="#F7F2E4" fill-opacity=".9" stroke="#1F4D3A" stroke-width="1.2">
+    <ellipse cx="21.5" cy="31" rx="8" ry="4.6" transform="rotate(-28 21.5 31)"/>
+    <ellipse cx="42.5" cy="31" rx="8" ry="4.6" transform="rotate(28 42.5 31)"/>
+  </g>
+  <polygon points="29.6,50.6 34.4,50.6 32,55.5" fill="#F7F2E4"/>
+  <ellipse cx="32" cy="39" rx="10" ry="13" fill="#F7F2E4"/>
+  <g clip-path="url(#body)" fill="#1F4D3A">
+    <rect x="20" y="34" width="24" height="3.6"/>
+    <rect x="20" y="41.2" width="24" height="3.6"/>
+    <rect x="20" y="48.2" width="24" height="3.6"/>
+  </g>
+  <circle cx="32" cy="23" r="6.2" fill="#F7F2E4"/>
+  <circle cx="29.8" cy="22.6" r="1.1" fill="#1F4D3A"/>
+  <circle cx="34.2" cy="22.6" r="1.1" fill="#1F4D3A"/>
+  <path d="M29.6 25.4 Q32 27.2 34.4 25.4" fill="none" stroke="#1F4D3A" stroke-width="1" stroke-linecap="round"/>
+  <polygon points="26.2,17.4 26.8,10.6 29.6,13.8 32,9 34.4,13.8 37.2,10.6 37.8,17.4" fill="#E6D7A3" stroke="#1F4D3A" stroke-width=".8" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Humblebee — my year, humbly presented</title>
+  <meta name="description" content="I wanted to bring social media back to what it was always meant to be: an opportunity to brag about myself.">
+  <meta property="og:title" content="Humblebee — my year, humbly presented">
+  <meta property="og:description" content="No likes. No comments. Just a year of humble bragging.">
+  <meta name="theme-color" content="#1F4D3A">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/logo.svg" alt=""><span class="wordmark">Humble<em>bee</em></span></a>
+      <span class="spacer"></span>
+      <span class="chip" id="year-chip">2026 in review</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="manifesto">
+      <p>I wanted to bring social media back to what it was always meant to be: <strong>an opportunity to brag about myself.</strong></p>
+      <div class="sig">No likes. No comments. No algorithm. Just the highlights, buzzing with modesty.</div>
+    </section>
+
+    <section class="profile">
+      <div class="avatar"><img src="/logo.svg" alt=""></div>
+      <div>
+        <h1 id="name">Alexander Hill</h1>
+        <p class="bio" id="bio"></p>
+        <div class="stats"><span><b id="n-posts">0</b> brags</span><span><b id="n-photos">0</b> photos</span><span><b>0</b> likes needed</span></div>
+      </div>
+    </section>
+
+    <div class="section-title" id="section-title">The year, humbly presented</div>
+    <section class="grid" id="grid" aria-label="Posts"></section>
+    <section class="empty" id="empty" hidden>
+      <img src="/logo.svg" alt="">
+      <h2>The bragging begins soon.</h2>
+      <p>Check back in a little while.</p>
+    </section>
+  </main>
+
+  <footer>
+    <img src="/logo.svg" alt="">
+    Merry Christmas and thanks for stopping by the hive.
+  </footer>
+
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Post">
+    <button class="close" id="close" aria-label="Close">&times;</button>
+    <article class="card">
+      <div class="carousel">
+        <div class="slides" id="slides"></div>
+        <button class="nav prev" id="prev" aria-label="Previous photo">&#8249;</button>
+        <button class="nav next" id="next" aria-label="Next photo">&#8250;</button>
+        <div class="dots" id="dots"></div>
+      </div>
+      <div class="details">
+        <div class="who"><img src="/logo.svg" alt=""><div><b id="v-name"></b><small id="v-loc"></small></div></div>
+        <p class="caption" id="v-caption"></p>
+        <time id="v-date"></time>
+      </div>
+    </article>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let posts = [];
+  let current = null;
+  let name = "Alexander Hill";
+
+  const fmtDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+
+  // Count a view (your own browser is skipped once you've signed in to /admin).
+  try {
+    if (!localStorage.getItem("hb_token")) {
+      fetch("/api/view", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: location.pathname, referrer: document.referrer }), keepalive: true });
+    }
+  } catch (e) {}
+
+  async function load() {
+    const [s, p] = await Promise.all([fetch("/api/settings").then(r => r.json()), fetch("/api/posts").then(r => r.json())]);
+    name = s.name || name;
+    $("name").textContent = name;
+    $("bio").textContent = s.bio || "";
+    posts = p.posts || [];
+    $("n-posts").textContent = posts.length;
+    $("n-photos").textContent = posts.reduce((n, x) => n + x.photos.length, 0);
+    render();
+    if (location.hash.startsWith("#post-")) open(location.hash.slice(6), false);
+  }
+
+  function render() {
+    const grid = $("grid");
+    grid.innerHTML = "";
+    $("empty").hidden = posts.length > 0;
+    $("section-title").hidden = posts.length === 0;
+    posts.forEach((post) => {
+      const b = document.createElement("button");
+      b.className = "tile";
+      b.setAttribute("aria-label", (post.caption || "Post").slice(0, 80));
+      const img = document.createElement("img");
+      img.src = "/photo/" + post.photos[0];
+      img.alt = "";
+      img.loading = "lazy";
+      b.appendChild(img);
+      if (post.photos.length > 1) {
+        const c = document.createElement("span");
+        c.className = "count";
+        c.textContent = "1/" + post.photos.length;
+        b.appendChild(c);
+      }
+      const d = document.createElement("span");
+      d.className = "date";
+      d.textContent = fmtDate(post.post_date);
+      b.appendChild(d);
+      b.onclick = () => open(post.id, true);
+      grid.appendChild(b);
+    });
+  }
+
+  function open(id, push) {
+    const post = posts.find(p => p.id === id);
+    if (!post) return;
+    current = post;
+    const slides = $("slides"), dots = $("dots");
+    slides.innerHTML = ""; dots.innerHTML = "";
+    post.photos.forEach((k, i) => {
+      const s = document.createElement("div");
+      s.className = "slide";
+      const img = document.createElement("img");
+      img.src = "/photo/" + k;
+      img.alt = "Photo " + (i + 1) + " of " + post.photos.length;
+      s.appendChild(img);
+      slides.appendChild(s);
+      if (post.photos.length > 1) dots.appendChild(document.createElement("span"));
+    });
+    $("v-name").textContent = name;
+    $("v-loc").textContent = post.location || "";
+    $("v-caption").textContent = post.caption || "";
+    $("v-date").textContent = fmtDate(post.post_date);
+    $("viewer").classList.add("open");
+    document.body.style.overflow = "hidden";
+    slides.scrollLeft = 0;
+    updateNav();
+    if (push) history.pushState(null, "", "#post-" + id);
+  }
+
+  function close(pop) {
+    $("viewer").classList.remove("open");
+    document.body.style.overflow = "";
+    current = null;
+    if (!pop && location.hash) history.pushState(null, "", location.pathname);
+  }
+
+  function index() {
+    const s = $("slides");
+    return Math.round(s.scrollLeft / Math.max(1, s.clientWidth));
+  }
+  function go(delta) {
+    const s = $("slides");
+    s.scrollTo({ left: (index() + delta) * s.clientWidth, behavior: "smooth" });
+  }
+  function updateNav() {
+    if (!current) return;
+    const i = index(), n = current.photos.length;
+    $("prev").hidden = i <= 0;
+    $("next").hidden = i >= n - 1;
+    [...$("dots").children].forEach((d, j) => d.classList.toggle("on", j === i));
+  }
+
+  $("slides").addEventListener("scroll", () => requestAnimationFrame(updateNav));
+  $("prev").onclick = () => go(-1);
+  $("next").onclick = () => go(1);
+  $("close").onclick = () => close(false);
+  $("viewer").addEventListener("click", (e) => { if (e.target.id === "viewer") close(false); });
+  document.addEventListener("keydown", (e) => {
+    if (!current) return;
+    if (e.key === "Escape") close(false);
+    if (e.key === "ArrowRight") go(1);
+    if (e.key === "ArrowLeft") go(-1);
+  });
+  window.addEventListener("popstate", () => {
+    if (location.hash.startsWith("#post-")) open(location.hash.slice(6), false); else if (current) close(true);
+  });
+
+  load().catch(() => { $("empty").hidden = false; });
+})();
+</script>
+</body>
+</html>
