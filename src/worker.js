@@ -11,7 +11,7 @@ export default {
     const method = request.method;
 
     try {
-      if (pathname.startsWith("/photo/") && method === "GET") return getPhoto(pathname.slice(7), env);
+      if (pathname.startsWith("/photo/") && method === "GET") return getPhoto(pathname.slice(7), request, env);
 
       if (pathname === "/api/posts" && method === "GET") return listPosts(env);
       if (pathname === "/api/settings" && method === "GET") return getSettings(env);
@@ -118,14 +118,39 @@ async function getSettings(env) {
   return json(s);
 }
 
-async function getPhoto(key, env) {
+// Photos only load inside the site itself. Opening a photo's address directly,
+// "Open image in new tab", or embedding it on another website gets a 403.
+function photoRequestAllowed(request) {
+  const dest = request.headers.get("sec-fetch-dest");
+  const site = request.headers.get("sec-fetch-site");
+  if (dest && dest !== "image") return false;          // typed into the address bar, opened in a tab, fetched by a script
+  if (site && site !== "same-origin") return false;     // hotlinked from another site
+  if (!dest && !site) {
+    // Older browsers without Sec-Fetch headers: fall back to the Referer.
+    const ref = request.headers.get("referer");
+    if (!ref) return false;
+    try { if (new URL(ref).host !== new URL(request.url).host) return false; } catch { return false; }
+  }
+  return true;
+}
+
+async function getPhoto(key, request, env) {
   if (!/^[\w-]+$/.test(key)) return new Response("Not found", { status: 404 });
+  if (!photoRequestAllowed(request)) {
+    return new Response("Photos can only be viewed on the site.", { status: 403, headers: { "cache-control": "no-store", "vary": "Sec-Fetch-Dest, Sec-Fetch-Site, Referer" } });
+  }
   const { value, metadata } = await env.PHOTOS.getWithMetadata(key, { type: "arrayBuffer", cacheTtl: 86400 });
   if (!value) return new Response("Not found", { status: 404 });
   return new Response(value, {
     headers: {
       "content-type": (metadata && metadata.type) || "image/jpeg",
-      "cache-control": "public, max-age=31536000, immutable",
+      // Private browser cache only, and keyed on how it was requested so a direct visit can't reuse it.
+      "cache-control": "private, max-age=86400",
+      "vary": "Sec-Fetch-Dest, Sec-Fetch-Site, Referer",
+      "content-disposition": "inline",
+      "x-robots-tag": "noindex, noimageindex, noarchive, noai, noimageai",
+      "x-content-type-options": "nosniff",
+      "cross-origin-resource-policy": "same-origin",
     },
   });
 }

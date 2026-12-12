@@ -8,13 +8,14 @@
   <meta property="og:title" content="Humblebee — my year, humbly presented">
   <meta property="og:description" content="No likes. No comments. Just a year of humble bragging.">
   <meta name="theme-color" content="#1F4D3A">
+  <meta name="robots" content="noimageindex, noarchive, noai, noimageai">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body class="locked">
   <header class="topbar">
     <div class="wrap">
       <a class="brand" href="/"><img src="/logo.svg" alt=""><span class="wordmark">Humble<em>bee</em></span></a>
@@ -32,7 +33,17 @@
       <div class="sig">Welcome to Alexander Hill's 2026 in review</div>
     </section>
 
+    <div class="viewbar" role="tablist" aria-label="How to view posts">
+      <button class="vt on" id="vt-grid" role="tab" aria-selected="true" aria-controls="grid">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>Gallery
+      </button>
+      <button class="vt" id="vt-feed" role="tab" aria-selected="false" aria-controls="feed">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v11H3zM3 17h18v2H3zM3 21h12v1.5H3z"/></svg>Feed
+      </button>
+    </div>
+
     <section class="grid" id="grid" aria-label="Posts"></section>
+    <section class="feed" id="feed" aria-label="Posts" hidden></section>
     <section class="empty" id="empty" hidden>
       <img src="/logo.svg" alt="">
       <h2>The bragging begins soon.</h2>
@@ -47,27 +58,28 @@
 
   <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Post">
     <button class="close" id="close" aria-label="Close">&times;</button>
-    <article class="card">
-      <div class="carousel">
-        <div class="slides" id="slides"></div>
-        <button class="nav prev" id="prev" aria-label="Previous photo">&#8249;</button>
-        <button class="nav next" id="next" aria-label="Next photo">&#8250;</button>
-        <div class="dots" id="dots"></div>
-      </div>
-      <div class="details">
-        <div class="who"><img src="/logo.svg" alt=""><div><b id="v-name"></b><small id="v-loc"></small></div></div>
-        <p class="caption" id="v-caption"></p>
-        <time id="v-date"></time>
-      </div>
-    </article>
+    <article class="card" id="card"></article>
   </div>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   let posts = [];
-  let current = null;
-  let name = "Alexander Hill";
+  let currentId = null;
+  let viewerCarousel = null;
+
+  // ---------- Keep photos and words on the page ----------
+  // Blocks right-click, dragging, copying, printing and save/view-source shortcuts.
+  // (Nothing on the web can stop a screenshot, but this stops the easy ways.)
+  const stop = (e) => { e.preventDefault(); return false; };
+  ["contextmenu", "dragstart", "copy", "cut", "selectstart"].forEach((t) => document.addEventListener(t, stop));
+  document.addEventListener("keydown", (e) => {
+    const k = (e.key || "").toLowerCase();
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && ["s", "p", "c", "x", "a", "u"].includes(k)) return stop(e);
+    if (mod && e.shiftKey && ["i", "j", "c", "s"].includes(k)) return stop(e);
+    if (k === "f12" || k === "printscreen") return stop(e);
+  });
 
   // Turns [text](https://link), bare https:// links and email addresses into safe clickable links.
   function linkify(el, text) {
@@ -102,106 +114,148 @@
     }
   } catch (e) {}
 
+  // ---------- Building blocks ----------
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function photo(key, alt, lazy) {
+    const img = el("img");
+    img.src = "/photo/" + key;
+    img.alt = alt;
+    img.draggable = false;
+    if (lazy) img.loading = "lazy";
+    return img;
+  }
+
+  // A swipeable photo carousel with its own arrows and dots.
+  function carousel(post, lazy) {
+    const wrap = el("div", "carousel");
+    const slides = el("div", "slides");
+    const dots = el("div", "dots");
+    const prev = el("button", "nav prev"); prev.innerHTML = "&#8249;"; prev.setAttribute("aria-label", "Previous photo");
+    const next = el("button", "nav next"); next.innerHTML = "&#8250;"; next.setAttribute("aria-label", "Next photo");
+    const n = post.photos.length;
+    post.photos.forEach((k, i) => {
+      const s = el("div", "slide");
+      s.appendChild(photo(k, "Photo " + (i + 1) + " of " + n, lazy && i > 0));
+      slides.appendChild(s);
+      if (n > 1) dots.appendChild(el("span"));
+    });
+    wrap.append(slides, prev, next, dots);
+    const index = () => Math.round(slides.scrollLeft / Math.max(1, slides.clientWidth));
+    const go = (d) => slides.scrollTo({ left: (index() + d) * slides.clientWidth, behavior: "smooth" });
+    const update = () => {
+      const i = index();
+      prev.hidden = i <= 0;
+      next.hidden = i >= n - 1;
+      [...dots.children].forEach((d, j) => d.classList.toggle("on", j === i));
+    };
+    slides.addEventListener("scroll", () => requestAnimationFrame(update));
+    prev.onclick = (e) => { e.stopPropagation(); go(-1); };
+    next.onclick = (e) => { e.stopPropagation(); go(1); };
+    update();
+    return { el: wrap, go, update, reset: () => { slides.scrollLeft = 0; update(); } };
+  }
+
+  function details(post) {
+    const d = el("div", "details");
+    if (post.location) d.appendChild(el("div", "loc", post.location));
+    const cap = el("p", "caption");
+    linkify(cap, post.caption || "");
+    d.appendChild(cap);
+    d.appendChild(el("time", "", fmtDate(post.post_date)));
+    return d;
+  }
+
+  // ---------- Load ----------
   async function load() {
     const [s, p] = await Promise.all([fetch("/api/settings").then(r => r.json()), fetch("/api/posts").then(r => r.json())]);
-    name = s.name || name;
     linkify($("hi-pop"), s.sayhi || "Thanks for stopping by!");
-    posts = p.posts || [];
-    render();
+    // Oldest first: January at the top, December at the end.
+    posts = (p.posts || []).slice().sort((a, b) => a.post_date.localeCompare(b.post_date) || a.created_at - b.created_at);
+    $("empty").hidden = posts.length > 0;
+    renderGrid();
+    renderFeed();
     if (location.hash.startsWith("#post-")) open(location.hash.slice(6), false);
   }
 
-  function render() {
+  function renderGrid() {
     const grid = $("grid");
     grid.innerHTML = "";
-    $("empty").hidden = posts.length > 0;
     posts.forEach((post) => {
-      const b = document.createElement("button");
-      b.className = "tile";
+      const b = el("button", "tile");
       b.setAttribute("aria-label", (post.caption || "Post").slice(0, 80));
-      const img = document.createElement("img");
-      img.src = "/photo/" + post.photos[0];
-      img.alt = "";
-      img.loading = "lazy";
-      b.appendChild(img);
-      if (post.photos.length > 1) {
-        const c = document.createElement("span");
-        c.className = "count";
-        c.textContent = "1/" + post.photos.length;
-        b.appendChild(c);
-      }
-      const d = document.createElement("span");
-      d.className = "date";
-      d.textContent = fmtDate(post.post_date);
-      b.appendChild(d);
+      b.appendChild(photo(post.photos[0], "", true));
+      if (post.photos.length > 1) b.appendChild(el("span", "count", "1/" + post.photos.length));
+      b.appendChild(el("span", "date", fmtDate(post.post_date)));
       b.onclick = () => open(post.id, true);
       grid.appendChild(b);
     });
   }
 
+  function renderFeed() {
+    const feed = $("feed");
+    feed.innerHTML = "";
+    let month = "";
+    posts.forEach((post) => {
+      const m = new Date(post.post_date + "T12:00:00").toLocaleDateString("en-US", { month: "long" });
+      if (m !== month) { month = m; feed.appendChild(el("h2", "month", m)); }
+      const card = el("article", "fcard");
+      card.id = "feed-" + post.id;
+      card.append(carousel(post, true).el, details(post));
+      feed.appendChild(card);
+    });
+  }
+
+  // ---------- Gallery / Feed toggle ----------
+  function setView(v) {
+    const feed = v === "feed";
+    $("grid").hidden = feed;
+    $("feed").hidden = !feed;
+    $("vt-grid").classList.toggle("on", !feed);
+    $("vt-feed").classList.toggle("on", feed);
+    $("vt-grid").setAttribute("aria-selected", String(!feed));
+    $("vt-feed").setAttribute("aria-selected", String(feed));
+  }
+  $("vt-grid").onclick = () => setView("grid");
+  $("vt-feed").onclick = () => setView("feed");
+
+  // ---------- Single-post viewer (gallery) ----------
   function open(id, push) {
     const post = posts.find(p => p.id === id);
     if (!post) return;
-    current = post;
-    const slides = $("slides"), dots = $("dots");
-    slides.innerHTML = ""; dots.innerHTML = "";
-    post.photos.forEach((k, i) => {
-      const s = document.createElement("div");
-      s.className = "slide";
-      const img = document.createElement("img");
-      img.src = "/photo/" + k;
-      img.alt = "Photo " + (i + 1) + " of " + post.photos.length;
-      s.appendChild(img);
-      slides.appendChild(s);
-      if (post.photos.length > 1) dots.appendChild(document.createElement("span"));
-    });
-    $("v-name").textContent = name;
-    $("v-loc").textContent = post.location || "";
-    linkify($("v-caption"), post.caption || "");
-    $("v-date").textContent = fmtDate(post.post_date);
+    currentId = id;
+    const card = $("card");
+    card.innerHTML = "";
+    viewerCarousel = carousel(post, false);
+    card.append(viewerCarousel.el, details(post));
     $("viewer").classList.add("open");
     document.body.style.overflow = "hidden";
-    slides.scrollLeft = 0;
-    updateNav();
+    viewerCarousel.reset();
     if (push) history.pushState(null, "", "#post-" + id);
   }
 
   function close(pop) {
     $("viewer").classList.remove("open");
     document.body.style.overflow = "";
-    current = null;
+    currentId = null; viewerCarousel = null;
     if (!pop && location.hash) history.pushState(null, "", location.pathname);
   }
 
-  function index() {
-    const s = $("slides");
-    return Math.round(s.scrollLeft / Math.max(1, s.clientWidth));
-  }
-  function go(delta) {
-    const s = $("slides");
-    s.scrollTo({ left: (index() + delta) * s.clientWidth, behavior: "smooth" });
-  }
-  function updateNav() {
-    if (!current) return;
-    const i = index(), n = current.photos.length;
-    $("prev").hidden = i <= 0;
-    $("next").hidden = i >= n - 1;
-    [...$("dots").children].forEach((d, j) => d.classList.toggle("on", j === i));
-  }
-
-  $("slides").addEventListener("scroll", () => requestAnimationFrame(updateNav));
-  $("prev").onclick = () => go(-1);
-  $("next").onclick = () => go(1);
   $("close").onclick = () => close(false);
   $("viewer").addEventListener("click", (e) => { if (e.target.id === "viewer") close(false); });
   document.addEventListener("keydown", (e) => {
-    if (!current) return;
+    if (!currentId) return;
     if (e.key === "Escape") close(false);
-    if (e.key === "ArrowRight") go(1);
-    if (e.key === "ArrowLeft") go(-1);
+    if (e.key === "ArrowRight") viewerCarousel.go(1);
+    if (e.key === "ArrowLeft") viewerCarousel.go(-1);
   });
   window.addEventListener("popstate", () => {
-    if (location.hash.startsWith("#post-")) open(location.hash.slice(6), false); else if (current) close(true);
+    if (location.hash.startsWith("#post-")) open(location.hash.slice(6), false); else if (currentId) close(true);
   });
 
   load().catch(() => { $("empty").hidden = false; });
